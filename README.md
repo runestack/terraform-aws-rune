@@ -184,4 +184,94 @@ before opening a PR; CI will block otherwise.
 MIT — see [LICENSE](./LICENSE).
 
 <!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.5.0 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 5.40, < 6.0 |
+| <a name="requirement_local"></a> [local](#requirement\_local) | >= 2.4 |
+| <a name="requirement_null"></a> [null](#requirement\_null) | >= 3.2 |
+## Providers
+
+| Name | Version |
+|------|---------|
+| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 5.40, < 6.0 |
+| <a name="provider_null"></a> [null](#provider\_null) | >= 3.2 |
+## Resources
+
+| Name | Type |
+|------|------|
+| [aws_eip.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eip) | resource |
+| [aws_iam_instance_profile.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_instance_profile) | resource |
+| [aws_iam_role.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy_attachment.additional](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.ecr](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_instance.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance) | resource |
+| [aws_security_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
+| [aws_security_group_rule.egress](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group_rule) | resource |
+| [aws_security_group_rule.ingress](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group_rule) | resource |
+| [null_resource.bootstrap](https://registry.terraform.io/providers/hashicorp/null/latest/docs/resources/resource) | resource |
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| <a name="input_acme_email"></a> [acme\_email](#input\_acme\_email) | Contact email for Let's Encrypt account registration. Required when node\_role = 'edge' and you intend to use tls.mode = auto/acme on services. | `string` | `""` | no |
+| <a name="input_additional_iam_policy_arns"></a> [additional\_iam\_policy\_arns](#input\_additional\_iam\_policy\_arns) | Extra IAM policy ARNs to attach to the created role (e.g. SSM, CloudWatch agent). Only applies when the module creates the profile. | `list(string)` | `[]` | no |
+| <a name="input_allocate_eip"></a> [allocate\_eip](#input\_allocate\_eip) | Allocate and associate an Elastic IP for a stable public address that survives stop/start. The auto-assigned public IP changes on every stop/start, so an EIP is recommended for any node you bootstrap against or point DNS at. | `bool` | `false` | no |
+| <a name="input_ami_id"></a> [ami\_id](#input\_ami\_id) | AMI ID to launch. When empty, the module looks up the most recent Canonical Ubuntu 24.04 LTS (noble) x86\_64 image. Override for a custom or ARM image (pair with a Graviton instance\_type). | `string` | `""` | no |
+| <a name="input_api_allowed_cidrs"></a> [api\_allowed\_cidrs](#input\_api\_allowed\_cidrs) | CIDR blocks allowed to reach the rune gRPC + HTTP API ports. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |
+| <a name="input_associate_public_ip_address"></a> [associate\_public\_ip\_address](#input\_associate\_public\_ip\_address) | Assign an auto-assigned public IP at launch. Ignored when allocate\_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion. | `bool` | `true` | no |
+| <a name="input_bootstrap"></a> [bootstrap](#input\_bootstrap) | When true, the module SSHes into the instance after cloud-init finishes, runs `rune admin bootstrap`, copies the token to local disk, and outputs a `rune login` command. | `bool` | `false` | no |
+| <a name="input_bootstrap_context_name"></a> [bootstrap\_context\_name](#input\_bootstrap\_context\_name) | CLI context name used in the emitted `rune login` command. Defaults to the instance name when unset. | `string` | `""` | no |
+| <a name="input_bootstrap_namespace"></a> [bootstrap\_namespace](#input\_bootstrap\_namespace) | Default namespace baked into the emitted `rune login` command. | `string` | `"default"` | no |
+| <a name="input_bootstrap_ssh_private_key"></a> [bootstrap\_ssh\_private\_key](#input\_bootstrap\_ssh\_private\_key) | PEM-encoded SSH private key matching key\_name. Sensitive. Required when bootstrap = true. | `string` | `""` | no |
+| <a name="input_bootstrap_ssh_user"></a> [bootstrap\_ssh\_user](#input\_bootstrap\_ssh\_user) | SSH user for the bootstrap step. AWS Ubuntu AMIs use 'ubuntu'; Amazon Linux uses 'ec2-user'. | `string` | `"ubuntu"` | no |
+| <a name="input_bootstrap_token_path"></a> [bootstrap\_token\_path](#input\_bootstrap\_token\_path) | Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. | `string` | `"rune-admin.token"` | no |
+| <a name="input_bootstrap_wait_timeout"></a> [bootstrap\_wait\_timeout](#input\_bootstrap\_wait\_timeout) | How long to wait for the runed gRPC port to come up before bootstrapping. Format: '<n>m' or '<n>s'. | `string` | `"10m"` | no |
+| <a name="input_cluster_cidr"></a> [cluster\_cidr](#input\_cluster\_cidr) | Cluster CIDR used by the rune networking layer for service IPs. | `string` | `"10.96.0.0/16"` | no |
+| <a name="input_create_iam_instance_profile"></a> [create\_iam\_instance\_profile](#input\_create\_iam\_instance\_profile) | Create an IAM role + instance profile for the node. Ignored when iam\_instance\_profile is set. | `bool` | `true` | no |
+| <a name="input_create_security_group"></a> [create\_security\_group](#input\_create\_security\_group) | Create a security group in front of the instance. Disable and pass security\_group\_ids if you manage security groups externally. | `bool` | `true` | no |
+| <a name="input_docker_registries"></a> [docker\_registries](#input\_docker\_registries) | Private Docker registries rendered into [[docker.registries]] in runefile.toml. Three shapes: (1) from\_secret reference to an externally-managed Rune Secret — runed infers auth\_type from the secret's keys; (2) from\_secret + bootstrap = true + data = { ... } — runed creates/updates the secret on first start using env-expanded values supplied via var.runed\_environment; (3) inline username/password/token rendered as plaintext into the runefile (demo use only). For ECR prefer auth\_type = 'ecr' + region, backed by the instance role. | <pre>list(object({<br/>    name      = string<br/>    registry  = string<br/>    auth_type = optional(string, "basic")<br/>    username  = optional(string, "")<br/>    password  = optional(string, "")<br/>    token     = optional(string, "")<br/>    region    = optional(string, "")<br/><br/>    from_secret           = optional(string, "")<br/>    from_secret_namespace = optional(string, "")<br/>    bootstrap             = optional(bool, false)<br/>    manage                = optional(string, "")<br/>    immutable             = optional(bool, false)<br/>    data                  = optional(map(string), {})<br/>  }))</pre> | `[]` | no |
+| <a name="input_enable_detailed_monitoring"></a> [enable\_detailed\_monitoring](#input\_enable\_detailed\_monitoring) | Enable EC2 detailed (1-minute) CloudWatch monitoring. Adds cost; basic 5-minute monitoring is free. | `bool` | `false` | no |
+| <a name="input_enable_ecr_access"></a> [enable\_ecr\_access](#input\_enable\_ecr\_access) | Attach AmazonEC2ContainerRegistryReadOnly to the created role so runed can pull from ECR via the instance role (docker\_registries auth\_type = 'ecr'). Only applies when the module creates the profile. | `bool` | `true` | no |
+| <a name="input_environment"></a> [environment](#input\_environment) | Environment label used in the instance name and tags (e.g. 'dev', 'prod'). | `string` | `"dev"` | no |
+| <a name="input_extra_inbound_tcp_ports"></a> [extra\_inbound\_tcp\_ports](#input\_extra\_inbound\_tcp\_ports) | Additional TCP ports to open inbound (gated by api\_allowed\_cidrs). Useful while you stand up apps before they sit behind the edge ingress. | `list(number)` | `[]` | no |
+| <a name="input_grpc_port"></a> [grpc\_port](#input\_grpc\_port) | Port for the rune gRPC API. | `number` | `7863` | no |
+| <a name="input_http_port"></a> [http\_port](#input\_http\_port) | Port for the rune HTTP API. | `number` | `7861` | no |
+| <a name="input_iam_instance_profile"></a> [iam\_instance\_profile](#input\_iam\_instance\_profile) | Name of an existing IAM instance profile to attach. When set, the module does NOT create a role/profile (create\_iam\_instance\_profile is ignored). | `string` | `""` | no |
+| <a name="input_ingress_allowed_cidrs"></a> [ingress\_allowed\_cidrs](#input\_ingress\_allowed\_cidrs) | CIDR blocks allowed to reach :80 and :443 when node\_role = 'edge'. Public by default since edge nodes terminate user traffic. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |
+| <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | EC2 instance type. Edge nodes terminating ACME-signed traffic should be at least 2 vCPU / 4 GB (t3.medium). | `string` | `"t3.medium"` | no |
+| <a name="input_key_name"></a> [key\_name](#input\_key\_name) | Name of an existing EC2 key pair to install on the instance. Required so cloud-init / bootstrap can reach the host over SSH. | `string` | n/a | yes |
+| <a name="input_log_format"></a> [log\_format](#input\_log\_format) | Log format (text or json). | `string` | `"text"` | no |
+| <a name="input_log_level"></a> [log\_level](#input\_log\_level) | Log level (debug, info, warn, error). | `string` | `"info"` | no |
+| <a name="input_metrics_addr"></a> [metrics\_addr](#input\_metrics\_addr) | Address for the Prometheus metrics endpoint. Default binds to loopback only; expose by setting to ':9100' AND opening the port via extra\_inbound\_tcp\_ports. | `string` | `"127.0.0.1:9100"` | no |
+| <a name="input_name"></a> [name](#input\_name) | Instance name. When empty, defaults to 'rune-<environment>'. Also used as the Name tag, the security-group / IAM name prefixes, and the default bootstrap CLI context name. | `string` | `""` | no |
+| <a name="input_node_role"></a> [node\_role](#input\_node\_role) | Rune node role. 'edge' nodes bind :80/:443 and run the ACME orchestrator; 'worker' nodes only run services. | `string` | `"edge"` | no |
+| <a name="input_root_volume_size"></a> [root\_volume\_size](#input\_root\_volume\_size) | Root EBS volume size in GiB. | `number` | `40` | no |
+| <a name="input_root_volume_type"></a> [root\_volume\_type](#input\_root\_volume\_type) | Root EBS volume type (e.g. 'gp3', 'gp2'). | `string` | `"gp3"` | no |
+| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.46'). The instance ignores user\_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh instances only — for in-place upgrades on an existing instance, run scripts/upgrade-server.sh from the rune repo over SSH. | `string` | `"v0.0.1-dev.46"` | no |
+| <a name="input_runed_environment"></a> [runed\_environment](#input\_runed\_environment) | Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR\_PAT for a registry's bootstrap data map). Pass via TF\_VAR\_runed\_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600. | `map(string)` | `{}` | no |
+| <a name="input_security_group_ids"></a> [security\_group\_ids](#input\_security\_group\_ids) | Existing security group IDs to attach. Used as-is when create\_security\_group = false; appended to the module-created group otherwise. | `list(string)` | `[]` | no |
+| <a name="input_ssh_allowed_cidrs"></a> [ssh\_allowed\_cidrs](#input\_ssh\_allowed\_cidrs) | CIDR blocks allowed to reach SSH (port 22). Tighten in production. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |
+| <a name="input_subnet_id"></a> [subnet\_id](#input\_subnet\_id) | Subnet to launch the instance in. Empty picks a default subnet in the resolved VPC. Use a public subnet (or set allocate\_eip) so the node is reachable. | `string` | `""` | no |
+| <a name="input_tags"></a> [tags](#input\_tags) | Extra tags applied to all resources. The module always adds 'Name', 'rune = true', and 'rune-environment = <environment>'. | `map(string)` | `{}` | no |
+| <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | VPC to place the instance and security group in. Empty uses the account's default VPC (or, when subnet\_id is set, the subnet's VPC). | `string` | `""` | no |
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| <a name="output_bootstrap_token_path"></a> [bootstrap\_token\_path](#output\_bootstrap\_token\_path) | Local path where the admin bootstrap token was written. Empty when bootstrap = false. |
+| <a name="output_eip_allocation_id"></a> [eip\_allocation\_id](#output\_eip\_allocation\_id) | Allocation ID of the Elastic IP (empty when allocate\_eip = false). |
+| <a name="output_grpc_endpoint"></a> [grpc\_endpoint](#output\_grpc\_endpoint) | Address to point the rune CLI `--server` flag at. |
+| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | rune HTTP API base URL. |
+| <a name="output_iam_instance_profile_name"></a> [iam\_instance\_profile\_name](#output\_iam\_instance\_profile\_name) | Name of the instance profile attached to the node (created or pre-existing; empty when none). |
+| <a name="output_iam_role_name"></a> [iam\_role\_name](#output\_iam\_role\_name) | Name of the created IAM role (empty when an existing instance profile is used or none is created). |
+| <a name="output_instance_id"></a> [instance\_id](#output\_instance\_id) | EC2 instance ID. |
+| <a name="output_instance_name"></a> [instance\_name](#output\_instance\_name) | Instance Name tag (var.name when set, otherwise 'rune-<environment>'). |
+| <a name="output_private_ip"></a> [private\_ip](#output\_private\_ip) | Private IPv4 address of the instance. |
+| <a name="output_public_dns"></a> [public\_dns](#output\_public\_dns) | Public DNS name of the instance (empty for private-only instances). |
+| <a name="output_public_ip"></a> [public\_ip](#output\_public\_ip) | Public IPv4 address (the Elastic IP when allocate\_eip = true, otherwise the auto-assigned public IP). |
+| <a name="output_rune_login_command"></a> [rune\_login\_command](#output\_rune\_login\_command) | Ready-to-paste `rune login` command. Empty when bootstrap = false. |
+| <a name="output_security_group_id"></a> [security\_group\_id](#output\_security\_group\_id) | ID of the module-created security group (empty when create\_security\_group = false). |
 <!-- END_TF_DOCS -->
