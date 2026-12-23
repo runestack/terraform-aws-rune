@@ -25,6 +25,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   `/etc/rune/runefile.toml`, and `runed_environment` is still read from
   `/etc/rune/runed.env`, now through a drop-in.
 - The bootstrap step connects to `grpc_port`, also when it isn't 7863.
+- runed gets the `disk` group through that drop-in, so that it can format
+  and mount block volumes as the `rune` user.
 
 **Breaking:** a configuration that sets `rune_version` to an older
 release, or to a branch, no longer plans, also when its instance exists

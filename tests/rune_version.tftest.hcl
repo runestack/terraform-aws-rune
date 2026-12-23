@@ -34,6 +34,10 @@ run "default_is_dev_153_from_its_tag" {
     condition     = !strcontains(local.user_data, "/master/") && !strcontains(local.user_data, "/dev/scripts")
     error_message = "The installer comes from a branch."
   }
+  assert {
+    condition     = strcontains(local.user_data, "SupplementaryGroups=disk")
+    error_message = "runed doesn't get the disk group, which block volumes need."
+  }
 }
 
 run "refuses_master" {
