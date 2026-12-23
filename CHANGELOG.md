@@ -14,7 +14,7 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 A minor version, because it breaks configurations that pin an older
 `rune_version`. So a constraint such as `~> 0.0.1` doesn't pick it up,
-nor this security fix: use `~> 0.1`.
+nor this security fix: use `~> 0.1.0`.
 
 ### Security
 - New instances get v0.0.1-dev.153 by default, instead of v0.0.1-dev.46.
