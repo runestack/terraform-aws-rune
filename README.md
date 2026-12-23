@@ -13,8 +13,9 @@ one-shot admin bootstrap.
 
 - **Single-instance** provisioning with sensible defaults
   (Ubuntu 24.04, `t3.medium`, default VPC/subnet).
-- **Cloud-init** runs the upstream `install-server.sh`, pins to a
-  specific `runed` version, and writes a templated `runefile.toml`.
+- **Cloud-init** writes a templated `runefile.toml`, then runs
+  `install-server.sh` from the tag in `var.rune_version`, which
+  installs that release.
 - **Edge or worker** role via `var.node_role`. Edge nodes bind
   :80/:443, open them in the security group, and run the ACME
   orchestrator for `tls.mode = auto` services.
@@ -136,13 +137,17 @@ triggering a destroy/recreate. Existing instances are upgraded
 out-of-band; new instances created from scratch still pick up the
 current values.
 
+So a new version of this module, or a new `rune_version`, changes nothing
+on instances that already exist: they keep running the release they were
+created with until you upgrade them.
+
 ### Upgrade paths
 
 | Scenario | Path |
 | --- | --- |
-| Routine version bump on an existing instance | Run [`scripts/upgrade-server.sh`](https://github.com/runestack/rune/blob/main/scripts/upgrade-server.sh) over SSH on the instance. It swaps the binaries, re-applies `cap_net_bind_service`, restarts `runed`, and rolls back automatically on failure. Then bump `var.rune_version` in code so new instances start at the same version. |
+| Routine version bump on an existing instance | On the instance, run the new release's `upgrade-server.sh`, e.g. `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.153/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.153`. It swaps the binaries, restarts `runed`, and rolls back automatically on failure. Then set `var.rune_version` to the same release, so new instances start there too. |
 | Force a fresh instance on a new version | `terraform apply -replace=module.rune.aws_instance.this` — bypasses `ignore_changes` and recreates. **Wipes** `/var/lib/rune` (KEK, BadgerDB store) and any host-local volumes. |
-| Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl reload runed`. The TF-rendered template is only consulted on first boot. |
+| Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl restart runed`. The TF-rendered template is only consulted on first boot. |
 
 See the [upgrade guide on docs.runestack.io](https://docs.runestack.io/operations/upgrades/)
 for the full operator walk-through.
@@ -250,7 +255,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_node_role"></a> [node\_role](#input\_node\_role) | Rune node role. 'edge' nodes bind :80/:443 and run the ACME orchestrator; 'worker' nodes only run services. | `string` | `"edge"` | no |
 | <a name="input_root_volume_size"></a> [root\_volume\_size](#input\_root\_volume\_size) | Root EBS volume size in GiB. | `number` | `40` | no |
 | <a name="input_root_volume_type"></a> [root\_volume\_type](#input\_root\_volume\_type) | Root EBS volume type (e.g. 'gp3', 'gp2'). | `string` | `"gp3"` | no |
-| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.46'). The instance ignores user\_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh instances only — for in-place upgrades on an existing instance, run scripts/upgrade-server.sh from the rune repo over SSH. | `string` | `"v0.0.1-dev.46"` | no |
+| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; to upgrade an existing instance, run that release's scripts/upgrade-server.sh on it. | `string` | `"v0.0.1-dev.153"` | no |
 | <a name="input_runed_environment"></a> [runed\_environment](#input\_runed\_environment) | Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR\_PAT for a registry's bootstrap data map). Pass via TF\_VAR\_runed\_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600. | `map(string)` | `{}` | no |
 | <a name="input_security_group_ids"></a> [security\_group\_ids](#input\_security\_group\_ids) | Existing security group IDs to attach. Used as-is when create\_security\_group = false; appended to the module-created group otherwise. | `list(string)` | `[]` | no |
 | <a name="input_ssh_allowed_cidrs"></a> [ssh\_allowed\_cidrs](#input\_ssh\_allowed\_cidrs) | CIDR blocks allowed to reach SSH (port 22). Tighten in production. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |

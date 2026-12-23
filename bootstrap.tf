@@ -88,10 +88,14 @@ resource "null_resource" "bootstrap" {
         sleep 5
       done
 
+      # The CLI on the instance connects to grpc_port. Nothing in this file is secret.
+      ssh "$${ssh_opts[@]}" "$SSH_USER@$INSTANCE_IP" 'cat > /tmp/rune-cli.yaml' <<< \
+        "{current-context: local, contexts: {local: {server: 'localhost:$GRPC_PORT'}}}"
+
       # 3) bootstrap (idempotent: fails fast if already bootstrapped,
       #    in which case the operator should run with bootstrap=false)
       ssh "$${ssh_opts[@]}" "$SSH_USER@$INSTANCE_IP" \
-        'sudo rune admin bootstrap --out-file /tmp/rune-admin.token && sudo chmod 644 /tmp/rune-admin.token'
+        'sudo rune admin bootstrap --out-file /tmp/rune-admin.token --config /tmp/rune-cli.yaml && sudo chmod 644 /tmp/rune-admin.token'
 
       # 4) copy token down + lock it down
       mkdir -p "$(dirname "$TOKEN_LOCAL_PATH")"

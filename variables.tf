@@ -178,8 +178,8 @@ variable "additional_iam_policy_arns" {
 
 variable "rune_version" {
   type        = string
-  description = "Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.46'). The instance ignores user_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh instances only — for in-place upgrades on an existing instance, run scripts/upgrade-server.sh from the rune repo over SSH."
-  default     = "v0.0.1-dev.46"
+  description = "Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; to upgrade an existing instance, run that release's scripts/upgrade-server.sh on it."
+  default     = "v0.0.1-dev.153"
 }
 
 # ---------------------------------------------------------------
