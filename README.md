@@ -39,7 +39,7 @@ provider "aws" {
 
 module "rune" {
   source  = "runestack/rune/aws"
-  version = "0.0.1"
+  version = "0.1.0"
 
   key_name = "my-keypair"
 
