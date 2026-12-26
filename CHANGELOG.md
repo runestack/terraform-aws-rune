@@ -19,6 +19,9 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 - `http_endpoint` names an address that answers. Without TLS, runed
   serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
   now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
+- The README no longer says that `-replace` of the bootstrap step makes a new
+  admin token. runed refuses a second bootstrap, so that apply failed. It now
+  shows how to replace the token with the `rune` CLI.
 
 ## [0.1.0] - 2026-12-23
 

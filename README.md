@@ -164,15 +164,27 @@ created with until you upgrade them.
 See the [upgrade guide on docs.runestack.io](https://docs.runestack.io/operations/upgrades/)
 for the full operator walk-through.
 
-## Bootstrap: re-rotate
+## Replace the admin token
+
+Bootstrapping works once per instance: `rune admin bootstrap` refuses while an
+admin token exists. So `terraform apply -replace` of the bootstrap step fails
+on an instance that stays. Create a new token with the current one instead:
 
 ```bash
-terraform apply -replace=module.rune.null_resource.bootstrap[0]
+rune admin token create --name admin-2 --subject-id root \
+  --out-file ./new-admin.token
+rune login dev --server $(terraform output -raw grpc_endpoint) \
+  --token-file ./new-admin.token
+rune admin token list --json   # the "id" of the old one, bootstrap-admin-...
+rune admin token revoke --id <id>
 ```
 
-This re-runs the SSH bootstrap and overwrites the local token file.
-The previous token is invalidated by `rune admin bootstrap` itself
-(it refuses to run twice on the same server unless reset).
+If you already ran the `-replace`, every apply now repeats the step and fails.
+Stop that with:
+
+```bash
+terraform untaint 'module.rune.null_resource.bootstrap[0]'
+```
 
 ## Compatibility
 
@@ -244,7 +256,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_bootstrap_namespace"></a> [bootstrap\_namespace](#input\_bootstrap\_namespace) | Default namespace baked into the emitted `rune login` command. | `string` | `"default"` | no |
 | <a name="input_bootstrap_ssh_private_key"></a> [bootstrap\_ssh\_private\_key](#input\_bootstrap\_ssh\_private\_key) | PEM-encoded SSH private key matching key\_name. Sensitive. Required when bootstrap = true. | `string` | `""` | no |
 | <a name="input_bootstrap_ssh_user"></a> [bootstrap\_ssh\_user](#input\_bootstrap\_ssh\_user) | SSH user for the bootstrap step. AWS Ubuntu AMIs use 'ubuntu'; Amazon Linux uses 'ec2-user'. | `string` | `"ubuntu"` | no |
-| <a name="input_bootstrap_token_path"></a> [bootstrap\_token\_path](#input\_bootstrap\_token\_path) | Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. | `string` | `"rune-admin.token"` | no |
+| <a name="input_bootstrap_token_path"></a> [bootstrap\_token\_path](#input\_bootstrap\_token\_path) | Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. Don't change it once the instance exists: that repeats the bootstrap, which the instance refuses. | `string` | `"rune-admin.token"` | no |
 | <a name="input_bootstrap_wait_timeout"></a> [bootstrap\_wait\_timeout](#input\_bootstrap\_wait\_timeout) | How long to wait for the runed gRPC port to come up before bootstrapping. Format: '<n>m' or '<n>s'. | `string` | `"10m"` | no |
 | <a name="input_cluster_cidr"></a> [cluster\_cidr](#input\_cluster\_cidr) | Cluster CIDR used by the rune networking layer for service IPs. | `string` | `"10.96.0.0/16"` | no |
 | <a name="input_create_iam_instance_profile"></a> [create\_iam\_instance\_profile](#input\_create\_iam\_instance\_profile) | Create an IAM role + instance profile for the node. Ignored when iam\_instance\_profile is set. | `bool` | `true` | no |

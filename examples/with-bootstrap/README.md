@@ -55,12 +55,8 @@ To use an ECR registry in another account, attach a cross-account
 pull policy via `additional_iam_policy_arns` or grant the role in
 the registry's repository policy.
 
-## Re-bootstrap
+## Replace the admin token
 
-If you need to rotate the admin token, taint and re-apply:
-
-```bash
-terraform apply -replace=module.rune.null_resource.bootstrap[0]
-```
-
-This re-runs the SSH bootstrap and overwrites the local token file.
+Don't use `-replace` on the bootstrap step for this: an instance bootstraps only
+once, so the apply would fail. See
+[Replace the admin token](../../README.md#replace-the-admin-token).

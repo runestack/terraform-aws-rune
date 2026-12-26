@@ -376,7 +376,7 @@ variable "bootstrap_ssh_private_key" {
 
 variable "bootstrap_token_path" {
   type        = string
-  description = "Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory."
+  description = "Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. Don't change it once the instance exists: that repeats the bootstrap, which the instance refuses."
   default     = "rune-admin.token"
 }
 
