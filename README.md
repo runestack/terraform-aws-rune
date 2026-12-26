@@ -155,8 +155,8 @@ created with until you upgrade them.
 
 A changed `key_name`, `subnet_id` or `associate_public_ip_address` only affects
 new instances too. To change the SSH keys of an instance that exists, edit
-`/home/ubuntu/.ssh/authorized_keys` on it. It can't move to another `vpc_id`:
-that apply fails.
+`/home/ubuntu/.ssh/authorized_keys` on it. It can't move to
+another VPC, so Terraform refuses a `vpc_id`, or a `subnet_id`, of another one.
 
 ### Upgrade paths
 

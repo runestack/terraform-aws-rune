@@ -311,6 +311,13 @@ resource "aws_instance" "this" {
   }
 }
 
+# The subnet the instance is really in, for the check in outputs.tf. A condition
+# in here would be too late: Terraform then reads the subnet only while applying.
+data "aws_subnet" "instance" {
+  count = var.create_security_group ? 1 : 0
+  id    = aws_instance.this.subnet_id
+}
+
 # ---------------------------------------------------------------
 # Elastic IP (optional, stable public address)
 # ---------------------------------------------------------------

@@ -36,6 +36,15 @@ output "http_endpoint" {
 output "security_group_id" {
   description = "ID of the module-created security group (empty when create_security_group = false)."
   value       = var.create_security_group ? aws_security_group.this[0].id : ""
+
+  # A security group can't move to another VPC. Terraform would delete the rules
+  # of the old one, create a new one, and then fail to attach it, because the
+  # instance stays in its VPC: nothing would reach the instance anymore. This
+  # stops such a plan before it changes anything.
+  precondition {
+    condition     = !var.create_security_group || try(data.aws_subnet.instance[0].vpc_id == local.vpc_id, false)
+    error_message = "The instance is in ${try(data.aws_subnet.instance[0].vpc_id, "another VPC")}, but vpc_id or subnet_id now names ${local.vpc_id}. An instance can't move to another VPC. Set the old value again, or replace the instance, which deletes all data on it."
+  }
 }
 
 output "iam_role_name" {

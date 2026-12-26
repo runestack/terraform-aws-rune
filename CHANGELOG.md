@@ -33,6 +33,9 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 - An apply while the instance is stopped no longer replaces it, which deleted all data on
   it. That happened without an Elastic IP, because a stopped instance has no public
   address. A changed `associate_public_ip_address` only affects new instances now.
+- A `vpc_id` or `subnet_id` of another VPC than the instance's is refused when planning.
+  Applying it deleted the rules of the instance's security group and then failed, so nothing
+  reached the instance anymore. If that happened to you, apply the old value again.
 
 ## [0.1.0] - 2026-12-23
 

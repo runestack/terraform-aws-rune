@@ -5,6 +5,12 @@
 # would cause one. A comparison of the instance's id would always pass.
 
 mock_provider "aws" {
+  mock_data "aws_vpc" {
+    defaults = { id = "vpc-1" }
+  }
+  mock_data "aws_subnet" {
+    defaults = { vpc_id = "vpc-1" }
+  }
   override_data {
     target = data.aws_subnets.default
     values = { ids = ["subnet-1"] }
@@ -56,5 +62,34 @@ run "changed_variables_keep_the_instance" {
   assert {
     condition     = aws_instance.this.associate_public_ip_address
     error_message = "A public address that is gone, as on a stopped instance, would replace it."
+  }
+}
+
+run "refuses_another_vpc" {
+  command = plan
+  variables {
+    vpc_id = "vpc-2"
+  }
+  expect_failures = [output.security_group_id]
+}
+
+run "refuses_a_subnet_in_another_vpc" {
+  command = plan
+  variables {
+    subnet_id = "subnet-3"
+  }
+  override_data {
+    target = data.aws_subnet.selected
+    values = { vpc_id = "vpc-2" }
+  }
+  expect_failures = [output.security_group_id]
+}
+
+run "leaves_other_security_groups_alone" {
+  command = plan
+  variables {
+    vpc_id                = "vpc-2"
+    create_security_group = false
+    security_group_ids    = ["sg-1"]
   }
 }
