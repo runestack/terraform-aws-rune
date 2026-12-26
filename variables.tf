@@ -138,6 +138,10 @@ variable "extra_inbound_tcp_ports" {
   type        = list(number)
   description = "Additional TCP ports to open inbound (gated by api_allowed_cidrs). Useful while you stand up apps before they sit behind the edge ingress."
   default     = []
+  validation {
+    condition     = alltrue([for p in var.extra_inbound_tcp_ports : p >= 1 && p <= 65535 && floor(p) == p])
+    error_message = "extra_inbound_tcp_ports must be whole numbers from 1 to 65535."
+  }
 }
 
 # ---------------------------------------------------------------
@@ -200,12 +204,20 @@ variable "grpc_port" {
   type        = number
   description = "Port for the rune gRPC API."
   default     = 7863
+  validation {
+    condition     = var.grpc_port >= 1 && var.grpc_port <= 65535 && floor(var.grpc_port) == var.grpc_port
+    error_message = "grpc_port must be a whole number from 1 to 65535."
+  }
 }
 
 variable "http_port" {
   type        = number
   description = "Port for the rune HTTP API."
   default     = 7861
+  validation {
+    condition     = var.http_port >= 1 && var.http_port <= 65535 && floor(var.http_port) == var.http_port
+    error_message = "http_port must be a whole number from 1 to 65535."
+  }
 }
 
 variable "cluster_cidr" {

@@ -22,6 +22,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 - The README no longer says that `-replace` of the bootstrap step makes a new
   admin token. runed refuses a second bootstrap, so that apply failed. It now
   shows how to replace the token with the `rune` CLI.
+- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
+  1 to 65535.
 
 ## [0.1.0] - 2026-12-23
 
