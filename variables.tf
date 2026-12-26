@@ -68,7 +68,7 @@ variable "subnet_id" {
 
 variable "associate_public_ip_address" {
   type        = bool
-  description = "Assign an auto-assigned public IP at launch. Ignored when allocate_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion."
+  description = "Assign an auto-assigned public IP at launch. Ignored when allocate_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion. Only affects new instances."
   default     = true
 }
 
@@ -138,6 +138,10 @@ variable "extra_inbound_tcp_ports" {
   type        = list(number)
   description = "Additional TCP ports to open inbound (gated by api_allowed_cidrs). Useful while you stand up apps before they sit behind the edge ingress."
   default     = []
+  validation {
+    condition     = alltrue([for p in var.extra_inbound_tcp_ports : p >= 1 && p <= 65535 && floor(p) == p])
+    error_message = "extra_inbound_tcp_ports must be whole numbers from 1 to 65535."
+  }
 }
 
 # ---------------------------------------------------------------
@@ -178,8 +182,8 @@ variable "additional_iam_policy_arns" {
 
 variable "rune_version" {
   type        = string
-  description = "Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.46'). The instance ignores user_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh instances only — for in-place upgrades on an existing instance, run scripts/upgrade-server.sh from the rune repo over SSH."
-  default     = "v0.0.1-dev.46"
+  description = "Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; to upgrade an existing instance, run that release's scripts/upgrade-server.sh on it."
+  default     = "v0.0.1-dev.153"
 }
 
 # ---------------------------------------------------------------
@@ -200,12 +204,20 @@ variable "grpc_port" {
   type        = number
   description = "Port for the rune gRPC API."
   default     = 7863
+  validation {
+    condition     = var.grpc_port >= 1 && var.grpc_port <= 65535 && floor(var.grpc_port) == var.grpc_port
+    error_message = "grpc_port must be a whole number from 1 to 65535."
+  }
 }
 
 variable "http_port" {
   type        = number
   description = "Port for the rune HTTP API."
   default     = 7861
+  validation {
+    condition     = var.http_port >= 1 && var.http_port <= 65535 && floor(var.http_port) == var.http_port
+    error_message = "http_port must be a whole number from 1 to 65535."
+  }
 }
 
 variable "cluster_cidr" {
@@ -270,7 +282,7 @@ variable "docker_registries" {
     immutable             = optional(bool, false)
     data                  = optional(map(string), {})
   }))
-  description = "Private Docker registries rendered into [[docker.registries]] in runefile.toml. Three shapes: (1) from_secret reference to an externally-managed Rune Secret — runed infers auth_type from the secret's keys; (2) from_secret + bootstrap = true + data = { ... } — runed creates/updates the secret on first start using env-expanded values supplied via var.runed_environment; (3) inline username/password/token rendered as plaintext into the runefile (demo use only). For ECR prefer auth_type = 'ecr' + region, backed by the instance role."
+  description = "Private Docker registries rendered into [[docker.registries]] in runefile.toml. Three shapes: (1) from_secret reference to an externally-managed Rune Secret — runed infers auth_type from the secret's keys; (2) from_secret + bootstrap = true + data = { ... } — runed creates/updates the secret on first start using env-expanded values supplied via var.runed_environment; (3) inline username/password/token rendered as plaintext into the runefile (demo use only). For ECR prefer auth_type = 'ecr' + region, backed by the instance role. In username, password, token and data, runed replaces $NAME and $${NAME} with environment variables: put a value that contains a $ into runed_environment and refer to it by name. These values are part of the instance's user data, which isn't secret: services on the instance can read it. Use credentials that can only read the registry, or create the Rune Secret yourself and refer to it with from_secret."
   default     = []
   sensitive   = true
   validation {
@@ -333,15 +345,22 @@ variable "docker_registries" {
       for r in var.docker_registries :
       length(r.data) == 0 || r.bootstrap
     ])
-    error_message = "docker_registries[*].data is the bootstrap seed for fromSecret creation and is ignored at runtime. Set bootstrap = true if you want runed to create/update the secret, otherwise drop the data block and create the secret out-of-band with `rune cast secret`."
+    error_message = "docker_registries[*].data is the bootstrap seed for fromSecret creation and is ignored at runtime. Set bootstrap = true if you want runed to create/update the secret, otherwise drop the data block and create the secret with `rune create secret`."
   }
 }
 
 variable "runed_environment" {
   type        = map(string)
-  description = "Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR_PAT for a registry's bootstrap data map). Pass via TF_VAR_runed_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600."
+  description = "Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR_PAT for a registry's bootstrap data map). Pass via TF_VAR_runed_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600. They are also part of the instance's user data, which isn't secret: services on the instance can read it. Use credentials with as few rights as possible."
   default     = {}
   sensitive   = true
+  validation {
+    condition = alltrue([
+      for k, v in var.runed_environment :
+      can(regex("^[A-Za-z_][A-Za-z0-9_]*$", k)) && !can(regex("[\\r\\n]", v))
+    ])
+    error_message = "runed_environment needs names of letters, digits and underscores, and values without line breaks."
+  }
 }
 
 # ---------------------------------------------------------------
@@ -369,7 +388,7 @@ variable "bootstrap_ssh_private_key" {
 
 variable "bootstrap_token_path" {
   type        = string
-  description = "Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory."
+  description = "Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. Don't change it once the instance exists: that repeats the bootstrap, which the instance refuses."
   default     = "rune-admin.token"
 }
 

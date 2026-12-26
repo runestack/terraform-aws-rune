@@ -13,6 +13,19 @@
 # ---------------------------------------------------------------
 
 locals {
+  # Whether rune_version is a release tag, v0.0.1-dev.153 or newer. The
+  # installer is fetched from that tag, so a branch name or "latest" would run
+  # whatever it holds at boot time. Older releases let a service's secret or
+  # configmap mount write outside its directory (GHSA-gx7f-hvxj-966q).
+  # Only the shapes Rune releases, vX.Y.Z with -dev.N or -rc.N or neither, and
+  # no leading zeros: anything else names no release and would fail at boot.
+  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.(0|[1-9][0-9]*)$", var.rune_version)[0]), null)
+  rune_version_ok = (
+    local.rune_dev_build != null
+    ? coalesce(local.rune_dev_build, 0) >= 153
+    : can(regex("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(dev|rc)\\.(0|[1-9][0-9]*))?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
+  )
+
   name = var.name != "" ? var.name : "rune-${var.environment}"
 
   base_tags = {
@@ -23,12 +36,11 @@ locals {
 
   # Sorted KEY=VALUE lines for /etc/rune/runed.env. Sorting keeps
   # the rendered user_data stable across applies when var iteration
-  # order differs. Values are written verbatim — no quoting — to
-  # match systemd EnvironmentFile parsing rules; callers must not
-  # include literal newlines in values.
+  # order differs. The values are quoted, with the four characters escaped
+  # that systemd reads specially inside double quotes.
   runed_env_file = join("\n", [
     for k in sort(keys(var.runed_environment)) :
-    "${k}=${var.runed_environment[k]}"
+    "${k}=\"${replace(var.runed_environment[k], "/([\"\\\\$`])/", "\\$1")}\""
   ])
 
   # The user_data script is rendered with module inputs. Cloud-init
@@ -40,7 +52,8 @@ locals {
     runed_environment = local.runed_env_file
   })
 
-  runefile = templatefile("${path.module}/templates/runefile.toml.tftpl", {
+  # jsonencode leaves the DEL character as it is, and TOML allows it only escaped.
+  runefile = replace(templatefile("${path.module}/templates/runefile.toml.tftpl", {
     grpc_address      = ":${var.grpc_port}"
     http_address      = ":${var.http_port}"
     cluster_cidr      = var.cluster_cidr
@@ -50,7 +63,7 @@ locals {
     metrics_addr      = var.metrics_addr
     acme_email        = var.acme_email
     docker_registries = var.docker_registries
-  })
+  }), "\u007f", "\\u007f")
 
   # AMI resolution: explicit override wins, otherwise the looked-up
   # Ubuntu 24.04 image.
@@ -283,8 +296,37 @@ resource "aws_instance" "this" {
     #
     # To deliberately rebuild on a new version/AMI, use
     # `terraform apply -replace=...` or taint the instance.
-    ignore_changes = [user_data, ami]
+    # A changed SSH key would replace the instance too. So would another
+    # subnet, and without var.subnet_id that is the first of a list whose
+    # order AWS doesn't promise.
+    #
+    # A stopped instance has no public address, unless it is an Elastic IP. The
+    # provider then reads associate_public_ip_address as false, and
+    # setting it back to true would replace the instance.
+    #
+    # volume_tags covers every attached volume, also those Rune made. Without
+    # this, each apply would remove the tags Rune finds them by. Don't delete
+    # the argument above instead: that removes all tags once.
+    ignore_changes = [user_data, ami, key_name, subnet_id, associate_public_ip_address, volume_tags]
+
+    precondition {
+      condition     = local.rune_version_ok
+      error_message = "rune_version must be a release tag, v0.0.1-dev.153 or newer, written in full, such as v0.0.1-dev.153."
+    }
   }
+}
+
+# The subnet the instance is really in, for the check in outputs.tf. A condition
+# in here would be too late: Terraform then reads the subnet only while applying.
+# So would a direct reference to the instance, which another VPC always changes,
+# because its security group is replaced. Hence the local.
+locals {
+  instance_subnet_id = aws_instance.this.subnet_id
+}
+
+data "aws_subnet" "instance" {
+  count = var.create_security_group ? 1 : 0
+  id    = local.instance_subnet_id
 }
 
 # ---------------------------------------------------------------
