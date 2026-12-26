@@ -61,3 +61,46 @@ run "refuses_http_port_0" {
   }
   expect_failures = [var.http_port]
 }
+
+run "refuses_grpc_port_65536" {
+  command = plan
+  variables {
+    grpc_port = 65536
+  }
+  expect_failures = [var.grpc_port]
+}
+
+run "refuses_half_a_grpc_port" {
+  command = plan
+  variables {
+    grpc_port = 80.5
+  }
+  expect_failures = [var.grpc_port]
+}
+
+run "refuses_http_port_65536" {
+  command = plan
+  variables {
+    http_port = 65536
+  }
+  expect_failures = [var.http_port]
+}
+
+run "refuses_half_a_http_port" {
+  command = plan
+  variables {
+    http_port = 80.5
+  }
+  expect_failures = [var.http_port]
+}
+
+run "names_the_http_port_on_the_loopback" {
+  command = plan
+  variables {
+    http_port = 8080
+  }
+  assert {
+    condition     = output.http_endpoint == "http://127.0.0.1:8080"
+    error_message = "http_endpoint isn't where runed answers through a tunnel."
+  }
+}
