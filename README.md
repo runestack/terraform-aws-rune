@@ -49,8 +49,12 @@ module "rune" {
   allocate_eip = true
 }
 
-output "ip" {
+output "public_ip" {
   value = module.rune.public_ip
+}
+
+output "grpc_endpoint" {
+  value = module.rune.grpc_endpoint
 }
 ```
 
@@ -100,7 +104,8 @@ machine, start an SSH tunnel:
 ssh -N -L 7861:127.0.0.1:7861 ubuntu@$(terraform output -raw public_ip)
 ```
 
-Then go to the `http_endpoint` output, `http://127.0.0.1:7861`.
+Then go to the `http_endpoint` output, `http://127.0.0.1:7861`. With another
+`http_port`, use that instead of 7861.
 
 ## Networking
 
@@ -177,7 +182,8 @@ for the full operator walk-through.
 
 The log is `/var/log/user-data.log` on the instance. cloud-init doesn't run its
 script again, so neither a restart nor another `terraform apply` repairs it. Fix
-the cause, then run the script yourself:
+the cause, then run the script yourself. It writes `/etc/rune/runefile.toml` anew, so
+correct a wrong runefile in the script:
 
 ```bash
 sudo bash /var/lib/cloud/instance/scripts/part-001
@@ -245,7 +251,8 @@ open an SSH tunnel:
 ssh -N -L 17863:127.0.0.1:7863 ubuntu@$(terraform output -raw public_ip)
 ```
 
-In another terminal, log in through it with the new token, and revoke the old one:
+With another `grpc_port`, use that instead of 7863. In another terminal, log in through
+the tunnel with the new token, and revoke the old one:
 
 ```bash
 rune login dev-tunnel --server localhost:17863 \
@@ -282,7 +289,7 @@ terraform untaint 'module.rune.null_resource.bootstrap[0]'
 | AWS | This repo |
 | DigitalOcean | `runestack/rune/digitalocean` |
 | Hetzner Cloud | `runestack/rune/hetzner` |
-| GCP | `runestack/rune/google` *(planned)* |
+| GCP | `runestack/rune/google` |
 | Azure | `runestack/rune/azurerm` *(planned)* |
 
 ## Contributing
