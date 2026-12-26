@@ -270,7 +270,7 @@ variable "docker_registries" {
     immutable             = optional(bool, false)
     data                  = optional(map(string), {})
   }))
-  description = "Private Docker registries rendered into [[docker.registries]] in runefile.toml. Three shapes: (1) from_secret reference to an externally-managed Rune Secret — runed infers auth_type from the secret's keys; (2) from_secret + bootstrap = true + data = { ... } — runed creates/updates the secret on first start using env-expanded values supplied via var.runed_environment; (3) inline username/password/token rendered as plaintext into the runefile (demo use only). For ECR prefer auth_type = 'ecr' + region, backed by the instance role."
+  description = "Private Docker registries rendered into [[docker.registries]] in runefile.toml. Three shapes: (1) from_secret reference to an externally-managed Rune Secret — runed infers auth_type from the secret's keys; (2) from_secret + bootstrap = true + data = { ... } — runed creates/updates the secret on first start using env-expanded values supplied via var.runed_environment; (3) inline username/password/token rendered as plaintext into the runefile (demo use only). For ECR prefer auth_type = 'ecr' + region, backed by the instance role. In username, password, token and data, runed replaces $NAME and $${NAME} with environment variables: put a value that contains a $ into runed_environment and refer to it by name."
   default     = []
   sensitive   = true
   validation {
@@ -342,6 +342,13 @@ variable "runed_environment" {
   description = "Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR_PAT for a registry's bootstrap data map). Pass via TF_VAR_runed_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600."
   default     = {}
   sensitive   = true
+  validation {
+    condition = alltrue([
+      for k, v in var.runed_environment :
+      can(regex("^[A-Za-z_][A-Za-z0-9_]*$", k)) && !can(regex("[\\r\\n]", v))
+    ])
+    error_message = "runed_environment needs names of letters, digits and underscores, and values without line breaks."
+  }
 }
 
 # ---------------------------------------------------------------

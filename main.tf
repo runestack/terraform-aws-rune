@@ -36,12 +36,11 @@ locals {
 
   # Sorted KEY=VALUE lines for /etc/rune/runed.env. Sorting keeps
   # the rendered user_data stable across applies when var iteration
-  # order differs. Values are written verbatim — no quoting — to
-  # match systemd EnvironmentFile parsing rules; callers must not
-  # include literal newlines in values.
+  # order differs. The values are quoted, with the four characters escaped
+  # that systemd reads specially inside double quotes.
   runed_env_file = join("\n", [
     for k in sort(keys(var.runed_environment)) :
-    "${k}=${var.runed_environment[k]}"
+    "${k}=\"${replace(var.runed_environment[k], "/([\"\\\\$`])/", "\\$1")}\""
   ])
 
   # The user_data script is rendered with module inputs. Cloud-init

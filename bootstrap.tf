@@ -16,13 +16,20 @@
 locals {
   bootstrap_context = var.bootstrap_context_name != "" ? var.bootstrap_context_name : local.name
 
+  # Single quotes only where the shell needs them, so that the command also
+  # works as $(terraform output -raw rune_login_command).
+  rune_login_args = [
+    for a in [local.bootstrap_context, abspath(var.bootstrap_token_path), var.bootstrap_namespace] :
+    can(regex("^[A-Za-z0-9_./:@%+=,-]+$", a)) ? a : "'${replace(a, "'", "'\\''")}'"
+  ]
+
   rune_login_command = format(
     "rune login %s --server %s:%d --token-file %s --default-namespace %s",
-    local.bootstrap_context,
+    local.rune_login_args[0],
     local.public_ip,
     var.grpc_port,
-    abspath(var.bootstrap_token_path),
-    var.bootstrap_namespace,
+    local.rune_login_args[1],
+    local.rune_login_args[2],
   )
 }
 

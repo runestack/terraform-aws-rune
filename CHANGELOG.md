@@ -10,6 +10,13 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+### Fixed
+- Quotes, backslashes and line breaks in `docker_registries`, for example in a
+  password, no longer give a runefile that runed can't read.
+- `runed_environment` values reach runed unchanged. systemd used to drop
+  backslashes and surrounding quotes. Remove quotes you added for systemd:
+  they are now part of the value. Line breaks are refused.
+
 ## [0.1.0] - 2026-12-23
 
 A minor version, because it breaks configurations that pin an older
