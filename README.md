@@ -117,6 +117,10 @@ with `var.security_group_ids` (+ `create_security_group = false`),
 and tighten access with the `*_allowed_cidrs` variables. Both IPv4
 and IPv6 CIDRs are accepted and routed to the right rule attribute.
 
+If the same configuration creates the VPC or subnet, create it first, with
+`terraform apply -target=<resource>`. Otherwise the first plan fails with
+"Invalid count argument", because the ID isn't known yet.
+
 The auto-assigned public IP changes on every stop/start. Set
 `allocate_eip = true` for any node you point DNS at or bootstrap
 against.
@@ -168,6 +172,9 @@ new instances too. To change the SSH keys of an instance that exists, edit
 another VPC, so Terraform refuses a `vpc_id`, or a `subnet_id`, of another one, as long as
 the module manages the security group. A changed `name`, or a changed `environment` while
 `name` is empty, replaces that group, which blocks new connections for a moment.
+
+With `depends_on` on the module block, another VPC isn't refused while the resources
+named there have changes to apply. Apply those first.
 
 ### Upgrade paths
 
