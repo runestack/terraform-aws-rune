@@ -173,11 +173,26 @@ on an instance that stays. Create a new token with the current one instead:
 ```bash
 rune admin token create --name admin-2 --subject-id root \
   --out-file ./new-admin.token
-rune login dev --server $(terraform output -raw grpc_endpoint) \
+```
+
+The instance lists and revokes tokens only for clients on the instance itself. So
+open an SSH tunnel:
+
+```bash
+ssh -N -L 17863:127.0.0.1:7863 ubuntu@$(terraform output -raw public_ip)
+```
+
+In another terminal, log in through it with the new token, and revoke the old one:
+
+```bash
+rune login dev-tunnel --server localhost:17863 \
   --token-file ./new-admin.token
 rune admin token list --json   # the "id" of the old one, bootstrap-admin-...
 rune admin token revoke --id <id>
 ```
+
+Then log in as before, but with `./new-admin.token`, and remove the tunnel's
+context with `rune context delete dev-tunnel`.
 
 If you already ran the `-replace`, every apply now repeats the step and fails.
 Stop that with:
