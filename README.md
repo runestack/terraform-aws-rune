@@ -194,8 +194,13 @@ rune admin token revoke --id <id>
 Then log in as before, but with `./new-admin.token`, and remove the tunnel's
 context with `rune context delete dev-tunnel`.
 
-If you already ran the `-replace`, every apply now repeats the step and fails.
-Stop that with:
+## If the bootstrap step keeps failing
+
+When the step was interrupted, or ran on an instance that was already bootstrapped,
+every apply repeats it and fails with `cluster already bootstrapped`. Don't
+replace the instance for this. Look for the token at `bootstrap_token_path` on
+your machine. If it never got there, copy `/tmp/rune-admin.token` from the
+instance, and delete it there. Then tell Terraform that the step is done:
 
 ```bash
 terraform untaint 'module.rune.null_resource.bootstrap[0]'

@@ -24,6 +24,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   shows how to replace the token with the `rune` CLI.
 - `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
   1 to 65535.
+- When the bootstrap step fails, it says where to look for the token and how to stop
+  Terraform from repeating the step.
 
 ## [0.1.0] - 2026-12-23
 
