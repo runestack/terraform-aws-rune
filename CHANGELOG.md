@@ -28,6 +28,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   Terraform from repeating the step.
 - A changed `key_name` no longer replaces the instance, which deleted all data on it.
   It only affects new instances.
+- A changed `subnet_id` no longer replaces the instance, and neither does another order
+  of the account's default subnets.
 
 ## [0.1.0] - 2026-12-23
 

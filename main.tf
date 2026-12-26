@@ -295,8 +295,10 @@ resource "aws_instance" "this" {
     #
     # To deliberately rebuild on a new version/AMI, use
     # `terraform apply -replace=...` or taint the instance.
-    # A changed SSH key would replace the instance too.
-    ignore_changes = [user_data, ami, key_name]
+    # A changed SSH key would replace the instance too. So would another
+    # subnet, and without var.subnet_id that is the first of a list whose
+    # order AWS doesn't promise.
+    ignore_changes = [user_data, ami, key_name, subnet_id]
 
     precondition {
       condition     = local.rune_version_ok
