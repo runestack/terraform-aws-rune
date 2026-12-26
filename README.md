@@ -164,6 +164,26 @@ created with until you upgrade them.
 See the [upgrade guide on docs.runestack.io](https://docs.runestack.io/operations/upgrades/)
 for the full operator walk-through.
 
+## If the first boot fails
+
+The log is `/var/log/user-data.log` on the instance. cloud-init doesn't run its
+script again, so neither a restart nor another `terraform apply` repairs it. Fix
+the cause, then run the script yourself:
+
+```bash
+sudo bash /var/lib/cloud/instance/scripts/part-001
+```
+
+Or start over with a new instance, as long as there is nothing on this one yet:
+`terraform apply -replace=module.rune.aws_instance.this`.
+
+## Delete the instance
+
+`terraform destroy` deletes the instance with everything on its disk: `/var/lib/rune`
+(KEK, BadgerDB store) and all host-local volumes. EBS volumes that Rune
+created aren't in Terraform's state. They stay, and cost money until you delete
+them. The admin token file on your machine stays too, and is of no more use.
+
 ## Replace the admin token
 
 Bootstrapping works once per instance: `rune admin bootstrap` refuses while an
