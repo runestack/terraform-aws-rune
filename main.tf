@@ -302,7 +302,11 @@ resource "aws_instance" "this" {
     # A stopped instance has no public address, unless it is an Elastic IP. The
     # provider then reads associate_public_ip_address as false, and
     # setting it back to true would replace the instance.
-    ignore_changes = [user_data, ami, key_name, subnet_id, associate_public_ip_address]
+    #
+    # volume_tags covers every attached volume, also those Rune made. Without
+    # this, each apply would remove the tags Rune finds them by. Don't delete
+    # the argument above instead: that removes all tags once.
+    ignore_changes = [user_data, ami, key_name, subnet_id, associate_public_ip_address, volume_tags]
 
     precondition {
       condition     = local.rune_version_ok

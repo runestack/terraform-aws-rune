@@ -36,6 +36,9 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 - A `vpc_id` or `subnet_id` of another VPC than the instance's is refused when planning.
   Applying it deleted the rules of the instance's security group and then failed, so nothing
   reached the instance anymore. If that happened to you, apply the old value again.
+- An apply no longer removes the tags Rune finds its EBS volumes by. If you used 0.0.1 with
+  the `aws-ebs` storage driver, look for volumes without them: see "Volumes that Rune
+  created" in the README.
 
 ## [0.1.0] - 2026-12-23
 

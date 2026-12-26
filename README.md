@@ -182,6 +182,36 @@ sudo bash /var/lib/cloud/instance/scripts/part-001
 Or start over with a new instance, as long as there is nothing on this one yet:
 `terraform apply -replace=module.rune.aws_instance.this`.
 
+## Volumes that Rune created
+
+Rune finds its EBS volumes by their tags `rune.io/volume-id`, `rune.io/namespace` and
+`rune.io/name`. Version 0.0.1 of this module removed them: every `terraform apply`
+gave all volumes attached to the instance the tags of the instance's own disk. The
+volumes keep working, but a rebuilt server doesn't find them, and creates new, empty
+ones for its services.
+
+To look for such volumes, list those attached to the instance:
+
+```bash
+aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<instance-id> \
+  --query 'Volumes[].[VolumeId,Attachments[0].Device,Tags]'
+```
+
+All but the instance's own disk need the three tags. If they are missing, first
+update this module, or the next apply removes them again. Then look up each volume,
+and use its `id`, `namespace` and `name`. Its `handle` is the EBS volume's ID:
+
+```bash
+rune get volumes --all-namespaces -o json
+aws ec2 create-tags --resources <handle> --tags \
+  Key=rune.io/volume-id,Value=<id> \
+  Key=rune.io/namespace,Value=<namespace> \
+  Key=rune.io/name,Value=<name>
+```
+
+Terraform sets the tags of the instance's own disk only when it creates the instance,
+so a changed `tags` doesn't reach that disk later.
+
 ## Delete the instance
 
 `terraform destroy` deletes the instance with everything on its disk: `/var/lib/rune`
