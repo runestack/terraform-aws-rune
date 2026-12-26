@@ -1,6 +1,12 @@
 # Only real ports get a firewall rule.
 
 mock_provider "aws" {
+  mock_data "aws_vpc" {
+    defaults = { id = "vpc-1" }
+  }
+  mock_data "aws_subnet" {
+    defaults = { vpc_id = "vpc-1" }
+  }
   override_data {
     target = data.aws_subnets.default
     values = { ids = ["subnet-1"] }

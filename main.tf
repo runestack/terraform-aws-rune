@@ -318,9 +318,15 @@ resource "aws_instance" "this" {
 
 # The subnet the instance is really in, for the check in outputs.tf. A condition
 # in here would be too late: Terraform then reads the subnet only while applying.
+# So would a direct reference to the instance, which another VPC always changes,
+# because its security group is replaced. Hence the local.
+locals {
+  instance_subnet_id = aws_instance.this.subnet_id
+}
+
 data "aws_subnet" "instance" {
   count = var.create_security_group ? 1 : 0
-  id    = aws_instance.this.subnet_id
+  id    = local.instance_subnet_id
 }
 
 # ---------------------------------------------------------------

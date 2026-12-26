@@ -76,10 +76,13 @@ run "changed_variables_keep_the_instance" {
   }
 }
 
+# Both also change the tags. With a real provider the instance always has a
+# planned change here, because its security group is replaced.
 run "refuses_another_vpc" {
   command = plan
   variables {
     vpc_id = "vpc-2"
+    tags   = { team = "b" }
   }
   expect_failures = [output.security_group_id]
 }
@@ -88,6 +91,7 @@ run "refuses_a_subnet_in_another_vpc" {
   command = plan
   variables {
     subnet_id = "subnet-3"
+    tags      = { team = "b" }
   }
   override_data {
     target = data.aws_subnet.selected
