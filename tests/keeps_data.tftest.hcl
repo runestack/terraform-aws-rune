@@ -1,5 +1,5 @@
 # ignore_changes keeps Terraform from replacing an instance, and with it all data on
-# it, when only what the first boot runs has changed.
+# it, when the version, the SSH key or the image changes.
 #
 # A mocked provider never plans a replacement, so these compare the values that
 # would cause one. A comparison of the instance's id would always pass.
@@ -23,10 +23,11 @@ variables {
 run "first_apply" {
 }
 
-run "a_new_version_keeps_the_instance" {
+run "a_new_version_key_and_image_keep_the_instance" {
   command = plan
   variables {
     rune_version = "v0.0.1-dev.154"
+    key_name     = "other"
     ami_id       = "ami-2"
   }
   assert {
@@ -40,5 +41,9 @@ run "a_new_version_keeps_the_instance" {
   assert {
     condition     = aws_instance.this.ami == "ami-1"
     error_message = "A new image would replace the instance."
+  }
+  assert {
+    condition     = aws_instance.this.key_name == "test"
+    error_message = "A new SSH key would replace the instance."
   }
 }

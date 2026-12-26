@@ -142,7 +142,7 @@ Cloud-init runs **only on first boot**. Changing `var.rune_version`
 or any value rendered into `runefile.toml` after the instance exists
 will NOT take effect on the running instance. To prevent accidental
 data loss, the instance has
-`lifecycle { ignore_changes = [user_data, ami] }` in
+`lifecycle { ignore_changes = [user_data, ami, key_name] }` in
 [`main.tf`](main.tf) — bumping `var.rune_version` (or a new upstream
 Ubuntu AMI publish) advances the desired state in code without
 triggering a destroy/recreate. Existing instances are upgraded
@@ -152,6 +152,9 @@ current values.
 So a new version of this module, or a new `rune_version`, changes nothing
 on instances that already exist: they keep running the release they were
 created with until you upgrade them.
+
+A changed `key_name` only affects new instances too. To change the SSH keys of
+an instance that exists, edit `/home/ubuntu/.ssh/authorized_keys` on it.
 
 ### Upgrade paths
 
@@ -183,6 +186,10 @@ Or start over with a new instance, as long as there is nothing on this one yet:
 (KEK, BadgerDB store) and all host-local volumes. EBS volumes that Rune
 created aren't in Terraform's state. They stay, and cost money until you delete
 them. The admin token file on your machine stays too, and is of no more use.
+
+Changing `subnet_id`, `vpc_id` or `associate_public_ip_address` deletes the
+same data, because Terraform then replaces the instance. Before you apply, look
+for `must be replaced` in the plan.
 
 ## Replace the admin token
 

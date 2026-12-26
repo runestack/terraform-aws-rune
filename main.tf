@@ -295,7 +295,8 @@ resource "aws_instance" "this" {
     #
     # To deliberately rebuild on a new version/AMI, use
     # `terraform apply -replace=...` or taint the instance.
-    ignore_changes = [user_data, ami]
+    # A changed SSH key would replace the instance too.
+    ignore_changes = [user_data, ami, key_name]
 
     precondition {
       condition     = local.rune_version_ok
