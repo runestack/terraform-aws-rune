@@ -10,36 +10,6 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
-### Fixed
-- Quotes, backslashes and line breaks in `docker_registries`, for example in a
-  password, no longer give a runefile that runed can't read.
-- `runed_environment` values reach runed unchanged. systemd used to drop
-  backslashes and surrounding quotes. Remove quotes you added for systemd:
-  they are now part of the value. Line breaks are refused.
-- `http_endpoint` names an address that answers. Without TLS, runed
-  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
-  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
-- The README no longer says that `-replace` of the bootstrap step makes a new
-  admin token. runed refuses a second bootstrap, so that apply failed. It now
-  shows how to replace the token with the `rune` CLI.
-- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
-  1 to 65535.
-- When the bootstrap step fails, it says where to look for the token and how to stop
-  Terraform from repeating the step.
-- A changed `key_name` no longer replaces the instance, which deleted all data on it.
-  It only affects new instances.
-- A changed `subnet_id` no longer replaces the instance, and neither does another order
-  of the account's default subnets.
-- An apply while the instance is stopped no longer replaces it, which deleted all data on
-  it. That happened without an Elastic IP, because a stopped instance has no public
-  address. A changed `associate_public_ip_address` only affects new instances now.
-- A `vpc_id` or `subnet_id` of another VPC than the instance's is refused when planning.
-  Applying it deleted the rules of the instance's security group and then failed, so nothing
-  reached the instance anymore. If that happened to you, apply the old value again.
-- An apply no longer removes the tags Rune finds its EBS volumes by. If you used 0.0.1 with
-  the `aws-ebs` storage driver, look for volumes without them: see "Volumes that Rune
-  created" in the README.
-
 ## [0.1.0] - 2026-12-23
 
 A minor version, because it breaks configurations that pin an older
@@ -71,6 +41,38 @@ existing instance: it ignores user data changes, so with the default
 `rune_version` a plan after updating the module shows nothing new for
 it. To upgrade one, run the release's `upgrade-server.sh` on it, as
 the README's upgrade table describes.
+
+### Fixed
+- Quotes, backslashes and line breaks in `docker_registries`, for example in a
+  password, no longer give a runefile that runed can't read.
+  Remove escapes you added for this, and quotes around the keys of `data`: the module
+  adds them itself now.
+- `runed_environment` values reach runed unchanged. systemd used to drop
+  backslashes and surrounding quotes. Remove quotes you added for systemd:
+  they are now part of the value. Line breaks are refused.
+- `http_endpoint` names an address that answers. Without TLS, runed
+  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
+  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
+- The README no longer says that `-replace` of the bootstrap step makes a new
+  admin token. runed refuses a second bootstrap, so that apply failed. It now
+  shows how to replace the token with the `rune` CLI.
+- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
+  1 to 65535.
+- When the bootstrap step fails, it says where to look for the token and how to stop
+  Terraform from repeating the step.
+- A changed `key_name` no longer replaces the instance, which deleted all data on it.
+  It only affects new instances.
+- A changed `subnet_id` no longer replaces the instance, and neither does another order
+  of the account's default subnets.
+- An apply while the instance is stopped no longer replaces it, which deleted all data on
+  it. That happened without an Elastic IP, because a stopped instance has no public
+  address. A changed `associate_public_ip_address` only affects new instances now.
+- A `vpc_id` or `subnet_id` of another VPC than the instance's is refused when planning.
+  Applying it deleted the rules of the instance's security group and then failed, so nothing
+  reached the instance anymore. If that happened to you, apply the old value again.
+- An apply no longer removes the tags Rune finds its EBS volumes by. If you used 0.0.1 with
+  the `aws-ebs` storage driver, look for volumes without them: see "Volumes that Rune
+  created" in the README.
 
 ## [0.0.1] - 2026-05-29
 
