@@ -158,14 +158,16 @@ So a new version of this module, or a new `rune_version`, changes nothing
 on instances that already exist: they keep running the release they were
 created with until you upgrade them.
 
-But the security group follows a changed `grpc_port`, `http_port` or `node_role` at once, while
-`runed` keeps its runefile. So first make the same change in `/etc/rune/runefile.toml`
-on the instance, and run `sudo systemctl restart runed`.
+But the security group follows a changed `grpc_port`, `http_port` or `node_role` at
+once, while `runed` keeps its runefile. So first make the same change in
+`/etc/rune/runefile.toml` on the instance, and run `sudo systemctl restart runed`.
 
 A changed `key_name`, `subnet_id` or `associate_public_ip_address` only affects
 new instances too. To change the SSH keys of an instance that exists, edit
 `/home/ubuntu/.ssh/authorized_keys` on it. It can't move to
-another VPC, so Terraform refuses a `vpc_id`, or a `subnet_id`, of another one.
+another VPC, so Terraform refuses a `vpc_id`, or a `subnet_id`, of another one, as long as
+the module manages the security group. A changed `name`, or a changed `environment` while
+`name` is empty, replaces that group, which blocks new connections for a moment.
 
 ### Upgrade paths
 
@@ -194,30 +196,30 @@ Or start over with a new instance, as long as there is nothing on this one yet:
 
 ## Volumes that Rune created
 
-Rune finds its EBS volumes by their tags `rune.io/volume-id`, `rune.io/namespace` and
-`rune.io/name`. Version 0.0.1 of this module removed them: every `terraform apply`
-gave all volumes attached to the instance the tags of the instance's own disk. The
-volumes keep working, but a rebuilt server doesn't find them, and creates new, empty
-ones for its services.
+When a server is rebuilt, Rune finds the EBS volumes of a service's `claimTemplate` by the
+tags `rune.io/volume-id` and `rune.io/namespace`. Version 0.0.1 of this module removed them:
+`terraform apply` took Rune's tags off every volume attached to the instance. The volumes
+keep working, but a rebuilt server creates new, empty ones beside them.
 
-To look for such volumes, list those attached to the instance:
-
-```bash
-aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<instance-id> \
-  --query 'Volumes[].[VolumeId,Attachments[0].Device,Tags]'
-```
-
-All but the instance's own disk need the three tags. If they are missing, first
-update this module, or the next apply removes them again. Then look up each volume,
-and use its `id`, `namespace` and `name`. Its `handle` is the EBS volume's ID:
+To put the tags back, first update this module, or the next apply removes them again. Then
+look up the `aws-ebs` volumes. A volume's `handle` is its EBS volume ID:
 
 ```bash
 rune get volumes --all-namespaces -o json
+aws ec2 describe-tags --filters Name=resource-id,Values=<handle>
+```
+
+Where they are missing, set them from the volume's `id`, `namespace` and `name`:
+
+```bash
 aws ec2 create-tags --resources <handle> --tags \
   Key=rune.io/volume-id,Value=<id> \
   Key=rune.io/namespace,Value=<namespace> \
   Key=rune.io/name,Value=<name>
 ```
+
+A volume you declared yourself, not through a `claimTemplate`, gets a new ID on a rebuilt
+server, so Rune doesn't find its old disk, with or without tags.
 
 Terraform sets the tags of the instance's own disk only when it creates the instance,
 so a changed `tags` doesn't reach that disk later.
@@ -288,7 +290,7 @@ terraform untaint 'module.rune.null_resource.bootstrap[0]'
 |---|---|
 | AWS | This repo |
 | DigitalOcean | `runestack/rune/digitalocean` |
-| Hetzner Cloud | `runestack/rune/hetzner` |
+| Hetzner Cloud | `runestack/rune/hetzner` *(planned)* |
 | GCP | `runestack/rune/google` |
 | Azure | `runestack/rune/azurerm` *(planned)* |
 
