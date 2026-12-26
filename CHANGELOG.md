@@ -16,6 +16,9 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 - `runed_environment` values reach runed unchanged. systemd used to drop
   backslashes and surrounding quotes. Remove quotes you added for systemd:
   they are now part of the value. Line breaks are refused.
+- `http_endpoint` names an address that answers. Without TLS, runed
+  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
+  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
 
 ## [0.1.0] - 2026-12-23
 

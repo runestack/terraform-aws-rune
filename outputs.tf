@@ -29,8 +29,8 @@ output "grpc_endpoint" {
 }
 
 output "http_endpoint" {
-  description = "rune HTTP API base URL."
-  value       = "http://${local.public_ip}:${var.http_port}"
+  description = "URL of the dashboard and the HTTP API. runed serves them on the instance's own 127.0.0.1 only: open an SSH tunnel first (see Dashboard in the README)."
+  value       = "http://127.0.0.1:${var.http_port}"
 }
 
 output "security_group_id" {

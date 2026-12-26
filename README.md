@@ -90,6 +90,18 @@ rune login dev \
   --token-file ./rune-admin.token
 ```
 
+## Dashboard
+
+Without TLS, which this module has no option for yet, runed serves the dashboard and
+the HTTP API on the instance's own `127.0.0.1` only. To open them from your
+machine, start an SSH tunnel:
+
+```bash
+ssh -N -L 7861:127.0.0.1:7861 ubuntu@$(terraform output -raw public_ip)
+```
+
+Then go to the `http_endpoint` output, `http://127.0.0.1:7861`.
+
 ## Networking
 
 By default the module places the instance in the account's
@@ -269,7 +281,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="output_bootstrap_token_path"></a> [bootstrap\_token\_path](#output\_bootstrap\_token\_path) | Local path where the admin bootstrap token was written. Empty when bootstrap = false. |
 | <a name="output_eip_allocation_id"></a> [eip\_allocation\_id](#output\_eip\_allocation\_id) | Allocation ID of the Elastic IP (empty when allocate\_eip = false). |
 | <a name="output_grpc_endpoint"></a> [grpc\_endpoint](#output\_grpc\_endpoint) | Address to point the rune CLI `--server` flag at. |
-| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | rune HTTP API base URL. |
+| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | URL of the dashboard and the HTTP API. runed serves them on the instance's own 127.0.0.1 only: open an SSH tunnel first (see Dashboard in the README). |
 | <a name="output_iam_instance_profile_name"></a> [iam\_instance\_profile\_name](#output\_iam\_instance\_profile\_name) | Name of the instance profile attached to the node (created or pre-existing; empty when none). |
 | <a name="output_iam_role_name"></a> [iam\_role\_name](#output\_iam\_role\_name) | Name of the created IAM role (empty when an existing instance profile is used or none is created). |
 | <a name="output_instance_id"></a> [instance\_id](#output\_instance\_id) | EC2 instance ID. |
