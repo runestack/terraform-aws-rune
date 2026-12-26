@@ -30,6 +30,9 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   It only affects new instances.
 - A changed `subnet_id` no longer replaces the instance, and neither does another order
   of the account's default subnets.
+- An apply while the instance is stopped no longer replaces it, which deleted all data on
+  it. That happened without an Elastic IP, because a stopped instance has no public
+  address. A changed `associate_public_ip_address` only affects new instances now.
 
 ## [0.1.0] - 2026-12-23
 

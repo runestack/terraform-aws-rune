@@ -142,7 +142,7 @@ Cloud-init runs **only on first boot**. Changing `var.rune_version`
 or any value rendered into `runefile.toml` after the instance exists
 will NOT take effect on the running instance. To prevent accidental
 data loss, the instance has
-`lifecycle { ignore_changes = [user_data, ami, key_name, subnet_id] }` in
+`lifecycle { ignore_changes = [...] }` for the user data, the AMI and more, in
 [`main.tf`](main.tf) — bumping `var.rune_version` (or a new upstream
 Ubuntu AMI publish) advances the desired state in code without
 triggering a destroy/recreate. Existing instances are upgraded
@@ -153,8 +153,8 @@ So a new version of this module, or a new `rune_version`, changes nothing
 on instances that already exist: they keep running the release they were
 created with until you upgrade them.
 
-A changed `key_name` or `subnet_id` only affects new instances too. To change
-the SSH keys of an instance that exists, edit
+A changed `key_name`, `subnet_id` or `associate_public_ip_address` only affects
+new instances too. To change the SSH keys of an instance that exists, edit
 `/home/ubuntu/.ssh/authorized_keys` on it. It can't move to another `vpc_id`:
 that apply fails.
 
@@ -189,9 +189,9 @@ Or start over with a new instance, as long as there is nothing on this one yet:
 created aren't in Terraform's state. They stay, and cost money until you delete
 them. The admin token file on your machine stays too, and is of no more use.
 
-Changing `associate_public_ip_address` deletes the same data, because Terraform
-then replaces the instance. Before you apply, look for `must be replaced` in the
-plan.
+Changing `instance_type` to another processor architecture deletes the same data,
+because Terraform then replaces the instance. Before you apply, look for
+`must be replaced` in the plan.
 
 ## Replace the admin token
 
@@ -299,7 +299,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_allocate_eip"></a> [allocate\_eip](#input\_allocate\_eip) | Allocate and associate an Elastic IP for a stable public address that survives stop/start. The auto-assigned public IP changes on every stop/start, so an EIP is recommended for any node you bootstrap against or point DNS at. | `bool` | `false` | no |
 | <a name="input_ami_id"></a> [ami\_id](#input\_ami\_id) | AMI ID to launch. When empty, the module looks up the most recent Canonical Ubuntu 24.04 LTS (noble) x86\_64 image. Override for a custom or ARM image (pair with a Graviton instance\_type). | `string` | `""` | no |
 | <a name="input_api_allowed_cidrs"></a> [api\_allowed\_cidrs](#input\_api\_allowed\_cidrs) | CIDR blocks allowed to reach the rune gRPC + HTTP API ports. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |
-| <a name="input_associate_public_ip_address"></a> [associate\_public\_ip\_address](#input\_associate\_public\_ip\_address) | Assign an auto-assigned public IP at launch. Ignored when allocate\_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion. | `bool` | `true` | no |
+| <a name="input_associate_public_ip_address"></a> [associate\_public\_ip\_address](#input\_associate\_public\_ip\_address) | Assign an auto-assigned public IP at launch. Ignored when allocate\_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion. Only affects new instances. | `bool` | `true` | no |
 | <a name="input_bootstrap"></a> [bootstrap](#input\_bootstrap) | When true, the module SSHes into the instance after cloud-init finishes, runs `rune admin bootstrap`, copies the token to local disk, and outputs a `rune login` command. | `bool` | `false` | no |
 | <a name="input_bootstrap_context_name"></a> [bootstrap\_context\_name](#input\_bootstrap\_context\_name) | CLI context name used in the emitted `rune login` command. Defaults to the instance name when unset. | `string` | `""` | no |
 | <a name="input_bootstrap_namespace"></a> [bootstrap\_namespace](#input\_bootstrap\_namespace) | Default namespace baked into the emitted `rune login` command. | `string` | `"default"` | no |

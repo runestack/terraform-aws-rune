@@ -298,7 +298,11 @@ resource "aws_instance" "this" {
     # A changed SSH key would replace the instance too. So would another
     # subnet, and without var.subnet_id that is the first of a list whose
     # order AWS doesn't promise.
-    ignore_changes = [user_data, ami, key_name, subnet_id]
+    #
+    # A stopped instance has no public address, unless it is an Elastic IP. The
+    # provider then reads associate_public_ip_address as false, and
+    # setting it back to true would replace the instance.
+    ignore_changes = [user_data, ami, key_name, subnet_id, associate_public_ip_address]
 
     precondition {
       condition     = local.rune_version_ok

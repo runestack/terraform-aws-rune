@@ -68,7 +68,7 @@ variable "subnet_id" {
 
 variable "associate_public_ip_address" {
   type        = bool
-  description = "Assign an auto-assigned public IP at launch. Ignored when allocate_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion."
+  description = "Assign an auto-assigned public IP at launch. Ignored when allocate_eip = true (use the EIP instead). Set false for private-only nodes reached over a VPN/bastion. Only affects new instances."
   default     = true
 }
 
