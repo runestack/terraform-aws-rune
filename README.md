@@ -153,6 +153,10 @@ So a new version of this module, or a new `rune_version`, changes nothing
 on instances that already exist: they keep running the release they were
 created with until you upgrade them.
 
+But the security group follows a changed `grpc_port`, `http_port` or `node_role` at once, while
+`runed` keeps its runefile. So first make the same change in `/etc/rune/runefile.toml`
+on the instance, and run `sudo systemctl restart runed`.
+
 A changed `key_name`, `subnet_id` or `associate_public_ip_address` only affects
 new instances too. To change the SSH keys of an instance that exists, edit
 `/home/ubuntu/.ssh/authorized_keys` on it. It can't move to
