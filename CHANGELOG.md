@@ -60,6 +60,8 @@ the README's upgrade table describes.
   1 to 65535.
 - When the bootstrap step fails, it says where to look for the token and how to stop
   Terraform from repeating the step.
+- With `bootstrap = true` and no Elastic IP, a stopped instance no longer makes every plan
+  fail.
 - A changed `key_name` no longer replaces the instance, which deleted all data on it.
   It only affects new instances.
 - A changed `subnet_id` no longer replaces the instance, and neither does another order
