@@ -19,13 +19,22 @@ run "escapes_registry_credentials" {
   command = plan
   variables {
     docker_registries = [
-      { name = "a", registry = "a.example", username = "u", password = "p\"q\\r\ns" },
-      { name = "b", registry = "b.example", from_secret = "s", bootstrap = true, data = { ".dockerconfigjson" = "$${CFG}" } },
+      { name = "a", registry = "a.example", username = "u\"1", password = "p\"q\\r\ns\u007f" },
+      { name = "b", registry = "b.example", from_secret = "s", bootstrap = true, data = { ".dockerconfigjson" = "$${CFG}", "k\"1" = "v\"1" } },
+      { name = "c", registry = "c.example", auth_type = "token", token = "t\"1" },
     ]
   }
   assert {
-    condition     = strcontains(local.runefile, "password = \"p\\\"q\\\\r\\ns\"")
+    condition     = strcontains(local.runefile, "password = \"p\\\"q\\\\r\\ns\\u007f\"")
     error_message = "The password isn't escaped."
+  }
+  assert {
+    condition     = strcontains(local.runefile, "username = \"u\\\"1\"") && strcontains(local.runefile, "token = \"t\\\"1\"")
+    error_message = "The username or the token isn't escaped."
+  }
+  assert {
+    condition     = strcontains(local.runefile, "\"k\\\"1\" = \"v\\\"1\"")
+    error_message = "A key or a value of data isn't escaped."
   }
   assert {
     condition     = strcontains(local.runefile, "\".dockerconfigjson\" = \"$${CFG}\"")
@@ -42,12 +51,24 @@ run "quotes_the_environment" {
     condition     = strcontains(local.user_data, "A=\"p\\\"q\\\\r\\$s\\`t'u v\"\n")
     error_message = "The value isn't quoted the way systemd reads it."
   }
+  assert {
+    condition     = strcontains(local.user_data, "\nEnvironmentFile=-/etc/rune/runed.env\n")
+    error_message = "runed's unit doesn't read the environment file."
+  }
 }
 
 run "refuses_line_breaks_in_the_environment" {
   command = plan
   variables {
     runed_environment = { A = "1\n2" }
+  }
+  expect_failures = [var.runed_environment]
+}
+
+run "refuses_a_carriage_return_in_the_environment" {
+  command = plan
+  variables {
+    runed_environment = { A = "1\r2" }
   }
   expect_failures = [var.runed_environment]
 }
