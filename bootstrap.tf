@@ -105,7 +105,7 @@ resource "null_resource" "bootstrap" {
       if ! ssh "$${ssh_opts[@]}" "$SSH_USER@$INSTANCE_IP" \
         'sudo rune admin bootstrap --out-file /tmp/rune-admin.token --config /tmp/rune-cli.yaml && sudo chmod 644 /tmp/rune-admin.token'; then
         echo "The bootstrap failed. If the cluster is already bootstrapped, the token exists: look for it" >&2
-        echo "at $TOKEN_LOCAL_PATH here, or at /tmp/rune-admin.token on the instance." >&2
+        echo "at $TOKEN_LOCAL_PATH here, or at /tmp/rune-admin.token on the instance, readable with sudo." >&2
         echo "Keep it, and stop Terraform from trying again (rune is the name of your module block):" >&2
         echo "  terraform untaint 'module.rune.null_resource.bootstrap[0]'" >&2
         exit 1

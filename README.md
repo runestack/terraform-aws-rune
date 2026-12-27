@@ -282,8 +282,15 @@ context with `rune context delete dev-tunnel`.
 When the step was interrupted, or ran on an instance that was already bootstrapped,
 every apply repeats it and fails with `cluster already bootstrapped`. Don't
 replace the instance for this. Look for the token at `bootstrap_token_path` on
-your machine. If it never got there, copy `/tmp/rune-admin.token` from the
-instance, and delete it there. Then tell Terraform that the step is done:
+your machine. If it never got there, copy it from the instance, where only
+root can read it:
+
+```bash
+(umask 077; ssh ubuntu@<address> 'sudo cat /tmp/rune-admin.token' > ./rune-admin.token)
+ssh ubuntu@<address> 'sudo rm /tmp/rune-admin.token'
+```
+
+Then tell Terraform that the step is done:
 
 ```bash
 terraform untaint 'module.rune.null_resource.bootstrap[0]'
