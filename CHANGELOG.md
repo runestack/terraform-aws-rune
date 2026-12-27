@@ -17,13 +17,15 @@ A minor version, because it breaks configurations that pin an older
 nor this security fix: use `~> 0.1.0`.
 
 ### Security
-- New instances get v0.0.1-dev.153 by default, instead of v0.0.1-dev.46.
-  Releases before v0.0.1-dev.153 let a service's secret or configmap mount
-  write files outside its directory (GHSA-gx7f-hvxj-966q), so `rune_version`
-  now has to be v0.0.1-dev.153 or newer.
+- New instances get v0.0.1-dev.155 by default, instead of v0.0.1-dev.46, and
+  `rune_version` now has to be v0.0.1-dev.155 or newer. In older releases, a
+  service's secret or configmap mount could write files outside its directory
+  (GHSA-gx7f-hvxj-966q), snapshots of local volumes could read data from outside
+  the volume (GHSA-gj8v-9w99-hx4v), or the server's memory could be used up over
+  the network (GHSA-vp52-pcj8-j9qc, in gRPC).
 - The installer comes from the tag in `rune_version`, not from rune's
   `master` branch, which holds an installer from November 2025. So
-  `rune_version` has to be a full release tag such as `v0.0.1-dev.153`.
+  `rune_version` has to be a full release tag such as `v0.0.1-dev.155`.
 
 ### Changed
 - runed now runs as the `rune` user, from the unit the installer writes,
@@ -36,11 +38,10 @@ nor this security fix: use `~> 0.1.0`.
 
 **Breaking:** a configuration that sets `rune_version` to an older
 release, or to a branch, no longer plans, also when its instance exists
-already. Set it to v0.0.1-dev.153 or newer. That doesn't touch an
+already. Set it to v0.0.1-dev.155 or newer. That doesn't touch an
 existing instance: it ignores user data changes, so with the default
 `rune_version` a plan after updating the module shows nothing new for
-it. To upgrade one, run the release's `upgrade-server.sh` on it, as
-the README's upgrade table describes.
+it. The README's upgrade table says how to upgrade one.
 
 ### Fixed
 - Quotes, backslashes and line breaks in `docker_registries`, for example in a

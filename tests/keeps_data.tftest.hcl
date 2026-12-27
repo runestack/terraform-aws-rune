@@ -33,7 +33,7 @@ run "first_apply" {
 run "changed_variables_keep_the_instance" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.154"
+    rune_version = "v0.0.1-dev.156"
     key_name     = "other"
     ami_id       = "ami-2"
     subnet_id    = "subnet-2"
@@ -43,11 +43,11 @@ run "changed_variables_keep_the_instance" {
     tags = { team = "a" }
   }
   assert {
-    condition     = strcontains(local.user_data, "v0.0.1-dev.154")
+    condition     = strcontains(local.user_data, "v0.0.1-dev.156")
     error_message = "The new version isn't in the new user data, so this test shows nothing."
   }
   assert {
-    condition     = strcontains(aws_instance.this.user_data, "v0.0.1-dev.153") && !strcontains(aws_instance.this.user_data, "v0.0.1-dev.154")
+    condition     = strcontains(aws_instance.this.user_data, "v0.0.1-dev.155") && !strcontains(aws_instance.this.user_data, "v0.0.1-dev.156")
     error_message = "New user data would replace the instance."
   }
   assert {

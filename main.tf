@@ -13,16 +13,16 @@
 # ---------------------------------------------------------------
 
 locals {
-  # Whether rune_version is a release tag, v0.0.1-dev.153 or newer. The
+  # Whether rune_version is a release tag, v0.0.1-dev.155 or newer. The
   # installer is fetched from that tag, so a branch name or "latest" would run
-  # whatever it holds at boot time. Older releases let a service's secret or
-  # configmap mount write outside its directory (GHSA-gx7f-hvxj-966q).
+  # whatever it holds at boot time. Older releases have known vulnerabilities:
+  # GHSA-gx7f-hvxj-966q, GHSA-gj8v-9w99-hx4v, and in gRPC GHSA-vp52-pcj8-j9qc.
   # Only the shapes Rune releases, vX.Y.Z with -dev.N or -rc.N or neither, and
   # no leading zeros: anything else names no release and would fail at boot.
   rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.(0|[1-9][0-9]*)$", var.rune_version)[0]), null)
   rune_version_ok = (
     local.rune_dev_build != null
-    ? coalesce(local.rune_dev_build, 0) >= 153
+    ? coalesce(local.rune_dev_build, 0) >= 155
     : can(regex("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(dev|rc)\\.(0|[1-9][0-9]*))?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
   )
 
@@ -311,7 +311,7 @@ resource "aws_instance" "this" {
 
     precondition {
       condition     = local.rune_version_ok
-      error_message = "rune_version must be a release tag, v0.0.1-dev.153 or newer, written in full, such as v0.0.1-dev.153."
+      error_message = "rune_version must be a release tag, v0.0.1-dev.155 or newer, written in full, such as v0.0.1-dev.155. Raising it changes nothing on an existing instance."
     }
   }
 }

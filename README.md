@@ -162,6 +162,10 @@ So a new version of this module, or a new `rune_version`, changes nothing
 on instances that already exist: they keep running the release they were
 created with until you upgrade them.
 
+If your configuration sets `rune_version` to a release older than the module allows,
+Terraform refuses to plan until you raise it. That changes nothing on the instance, so you
+can do it before or after you upgrade the instance. `terraform apply` never upgrades it.
+
 But the security group follows a changed `grpc_port`, `http_port` or `node_role` at
 once, while `runed` keeps its runefile. So first make the same change in
 `/etc/rune/runefile.toml` on the instance, and run `sudo systemctl restart runed`.
@@ -180,7 +184,7 @@ named there have changes to apply. Apply those first.
 
 | Scenario | Path |
 | --- | --- |
-| Routine version bump on an existing instance | On the instance, run the new release's `upgrade-server.sh`, e.g. `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.153/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.153`. It swaps the binaries, restarts `runed`, and rolls back automatically on failure. Then set `var.rune_version` to the same release, so new instances start there too. |
+| A newer Rune release on an existing instance | First upgrade the instance, with `rune upgrade v0.0.1-dev.155` on your machine, logged in as admin. If it runs a release before v0.0.1-dev.154, or `rune upgrade` says that it isn't set up for this, run this on the instance instead: `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.155/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.155`. Both go back to the old release if the new one doesn't start. Then set `rune_version` to the same release, so new instances start there too. |
 | Force a fresh instance on a new version | `terraform apply -replace=module.rune.aws_instance.this` — bypasses `ignore_changes` and recreates. **Wipes** `/var/lib/rune` (KEK, BadgerDB store) and any host-local volumes. |
 | Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl restart runed`. The TF-rendered template is only consulted on first boot. |
 
@@ -378,7 +382,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_node_role"></a> [node\_role](#input\_node\_role) | Rune node role. 'edge' nodes bind :80/:443 and run the ACME orchestrator; 'worker' nodes only run services. | `string` | `"edge"` | no |
 | <a name="input_root_volume_size"></a> [root\_volume\_size](#input\_root\_volume\_size) | Root EBS volume size in GiB. | `number` | `40` | no |
 | <a name="input_root_volume_type"></a> [root\_volume\_type](#input\_root\_volume\_type) | Root EBS volume type (e.g. 'gp3', 'gp2'). | `string` | `"gp3"` | no |
-| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; to upgrade an existing instance, run that release's scripts/upgrade-server.sh on it. | `string` | `"v0.0.1-dev.153"` | no |
+| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release to install on first boot, as a full tag, v0.0.1-dev.155 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; see "Upgrade paths" in the README for an existing instance. | `string` | `"v0.0.1-dev.155"` | no |
 | <a name="input_runed_environment"></a> [runed\_environment](#input\_runed\_environment) | Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR\_PAT for a registry's bootstrap data map). Pass via TF\_VAR\_runed\_environment or a sensitive tfvars file; values are written to the instance's filesystem with mode 0600. They are also part of the instance's user data, which isn't secret: services on the instance can read it. Use credentials with as few rights as possible. | `map(string)` | `{}` | no |
 | <a name="input_security_group_ids"></a> [security\_group\_ids](#input\_security\_group\_ids) | Existing security group IDs to attach. Used as-is when create\_security\_group = false; appended to the module-created group otherwise. | `list(string)` | `[]` | no |
 | <a name="input_ssh_allowed_cidrs"></a> [ssh\_allowed\_cidrs](#input\_ssh\_allowed\_cidrs) | CIDR blocks allowed to reach SSH (port 22). Tighten in production. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |

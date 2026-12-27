@@ -182,8 +182,8 @@ variable "additional_iam_policy_arns" {
 
 variable "rune_version" {
   type        = string
-  description = "Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; to upgrade an existing instance, run that release's scripts/upgrade-server.sh on it."
-  default     = "v0.0.1-dev.153"
+  description = "Rune release to install on first boot, as a full tag, v0.0.1-dev.155 or newer. The installer comes from the same tag. The instance ignores user data changes after creation (see lifecycle block in main.tf), so changing this affects new instances only; see \"Upgrade paths\" in the README for an existing instance."
+  default     = "v0.0.1-dev.155"
 }
 
 # ---------------------------------------------------------------

@@ -1,5 +1,5 @@
 # The installer comes from the tag in rune_version, so only a full release tag
-# that has the fix for GHSA-gx7f-hvxj-966q is accepted.
+# without known vulnerabilities is accepted.
 
 mock_provider "aws" {
   mock_data "aws_vpc" {
@@ -22,18 +22,18 @@ variables {
   key_name = "test"
 }
 
-run "default_is_dev_153_from_its_tag" {
+run "default_is_dev_155_from_its_tag" {
   command = plan
   assert {
-    condition     = var.rune_version == "v0.0.1-dev.153"
-    error_message = "The default rune_version isn't v0.0.1-dev.153."
+    condition     = var.rune_version == "v0.0.1-dev.155"
+    error_message = "The default rune_version isn't v0.0.1-dev.155."
   }
   assert {
-    condition     = strcontains(local.user_data, "https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.153/scripts/install-server.sh")
+    condition     = strcontains(local.user_data, "https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.155/scripts/install-server.sh")
     error_message = "The installer doesn't come from the release's tag."
   }
   assert {
-    condition     = strcontains(local.user_data, "--version \"v0.0.1-dev.153\"")
+    condition     = strcontains(local.user_data, "--version \"v0.0.1-dev.155\"")
     error_message = "The installer isn't told the release."
   }
   assert {
@@ -86,10 +86,10 @@ run "refuses_v0_0_1_dev_46" {
   expect_failures = [aws_instance.this]
 }
 
-run "refuses_v0_0_1_dev_152" {
+run "refuses_v0_0_1_dev_154" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.152"
+    rune_version = "v0.0.1-dev.154"
   }
   expect_failures = [aws_instance.this]
 }
@@ -97,7 +97,7 @@ run "refuses_v0_0_1_dev_152" {
 run "refuses_a_path" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.153/../../master"
+    rune_version = "v0.0.1-dev.155/../../master"
   }
   expect_failures = [aws_instance.this]
 }
@@ -105,7 +105,7 @@ run "refuses_a_path" {
 run "refuses_leading_zeros" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.0153"
+    rune_version = "v0.0.1-dev.0155"
   }
   expect_failures = [aws_instance.this]
 }
@@ -126,13 +126,13 @@ run "refuses_another_label" {
   expect_failures = [aws_instance.this]
 }
 
-run "accepts_v0_0_1_dev_154" {
+run "accepts_v0_0_1_dev_156" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.154"
+    rune_version = "v0.0.1-dev.156"
   }
   assert {
-    condition     = strcontains(local.user_data, "/refs/tags/v0.0.1-dev.154/scripts/install-server.sh")
+    condition     = strcontains(local.user_data, "/refs/tags/v0.0.1-dev.156/scripts/install-server.sh")
     error_message = "The installer doesn't come from the release's tag."
   }
 }
