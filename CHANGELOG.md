@@ -10,7 +10,7 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-23
+## [0.1.0] - 2027-01-02
 
 A minor version, because it breaks configurations that pin an older
 `rune_version`. So a constraint such as `~> 0.0.1` doesn't pick it up,
