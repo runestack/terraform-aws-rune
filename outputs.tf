@@ -29,13 +29,22 @@ output "grpc_endpoint" {
 }
 
 output "http_endpoint" {
-  description = "rune HTTP API base URL."
-  value       = "http://${local.public_ip}:${var.http_port}"
+  description = "URL of the dashboard and the HTTP API. runed serves them on the instance's own 127.0.0.1 only: open an SSH tunnel first (see Dashboard in the README)."
+  value       = "http://127.0.0.1:${var.http_port}"
 }
 
 output "security_group_id" {
   description = "ID of the module-created security group (empty when create_security_group = false)."
   value       = var.create_security_group ? aws_security_group.this[0].id : ""
+
+  # A security group can't move to another VPC. Terraform would delete the rules
+  # of the old one, create a new one, and then fail to attach it, because the
+  # instance stays in its VPC: nothing would reach the instance anymore. This
+  # stops such a plan before it changes anything.
+  precondition {
+    condition     = !var.create_security_group || try(data.aws_subnet.instance[0].vpc_id == local.vpc_id, false)
+    error_message = "The instance's subnet is in ${try(data.aws_subnet.instance[0].vpc_id, "another VPC")}, but vpc_id or subnet_id names ${local.vpc_id}. An existing instance can't move to another VPC: set the old value again, or replace the instance, which deletes all data on it."
+  }
 }
 
 output "iam_role_name" {
